@@ -1,0 +1,58 @@
+# Sample /etc/prometheus/prometheus.yml
+# Adapt: target IPs, job names
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ['localhost:9090']
+
+  - job_name: node
+    static_configs:
+      - targets:
+          - 'localhost:9100'
+          # Add hosts here as you roll out node-exporter (see doc 09)
+          # - '192.0.2.10:9100'   # pbs-01
+          # - '192.0.2.110:9100'  # gitea-01
+
+  - job_name: snmp_devices
+    scrape_interval: 60s
+    static_configs:
+      - targets:
+          - 192.0.2.30      # homelab-host
+          - 192.0.2.29      # iLO
+          - 192.0.2.1       # UCG
+          # Add other SNMP-capable devices
+    metrics_path: /snmp
+    params:
+      module: [if_mib]
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: 127.0.0.1:9116
+
+  - job_name: redfish_ilo
+    scrape_interval: 120s
+    scrape_timeout: 90s
+    metrics_path: /redfish
+    static_configs:
+      - targets:
+          - 192.0.2.29      # iLO
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: 127.0.0.1:9610
+
+  - job_name: unpoller
+    scrape_interval: 60s
+    static_configs:
+      - targets: ['localhost:9130']
